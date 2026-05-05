@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>毛泽东选集 · 知识图谱</title>
+<meta name="description" content="毛泽东选集知识图谱 — 408篇文献、268个关键实体、5,649条知识关联的交互式可视化">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+:root {
+  --red: #B22222; --red-dark: #8B1A1A; --red-light: #D4443C;
+  --gold: #C9A96E; --gold-light: #E8D5B7; --gold-bg: #FDF8F0;
+  --bg: #FEFAF6; --surface: #FFFFFF; --surface-hover: #FFF8F0;
+  --text: #2D2D2D; --text-secondary: #6B6B6B; --text-muted: #999;
+  --border: #E8E0D5; --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  --c-concept: #C41E3A; --c-person: #2563EB;
+  --c-event: #D97706; --c-place: #059669;
+  --c-organization: #7C3AED;
+  --sidebar-w: 230px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', system-ui, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.7;
+  display: flex; min-height: 100vh;
+}
+h1, h2, h3, h4, h5 {
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', Georgia, serif;
+}
+
+/* ── Sidebar ───────────────────── */
+.sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w);
+  background: var(--surface); border-right: 1px solid var(--border);
+  z-index: 1000; display: flex; flex-direction: column;
+  overflow-y: auto; overflow-x: hidden;
+}
+.sidebar-brand {
+  padding: 24px 20px 16px;
+  font-family: 'Noto Serif SC', serif; font-weight: 700; font-size: 16px;
+  color: var(--red); line-height: 1.4; border-bottom: 1px solid var(--border);
+}
+.sidebar-brand small { display: block; font-weight: 400; font-size: 11px;
+  color: var(--text-muted); margin-top: 2px; }
+.sidebar-nav { padding: 12px 0; flex: 1; }
+.sidebar-nav a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px; font-size: 13px; color: var(--text-secondary);
+  text-decoration: none; transition: all 0.15s;
+  border-left: 3px solid transparent;
+}
+.sidebar-nav a:hover { background: var(--gold-bg); color: var(--text); }
+.sidebar-nav a.active {
+  color: var(--red); background: var(--gold-bg);
+  border-left-color: var(--red); font-weight: 600;
+}
+.sidebar-nav .nav-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.sub-nav { padding: 0 0 4px; }
+.sub-nav-link {
+  display: flex; align-items: center;
+  padding: 5px 20px 5px 34px; font-size: 11px;
+  color: var(--text-muted); text-decoration: none;
+  transition: all 0.15s; border-left: 3px solid transparent;
+}
+.sub-nav-link:hover { background: var(--gold-bg); color: var(--text-secondary); }
+.sub-nav-link.active {
+  color: var(--red); background: var(--gold-bg);
+  border-left-color: var(--gold); font-weight: 500;
+}
+.sidebar-footer {
+  padding: 16px 20px; font-size: 11px; color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+
+/* ── Main Content ───────────────────── */
+.main { margin-left: var(--sidebar-w); flex: 1; min-width: 0; }
+
+/* ── Mobile Toggle ───────────────────── */
+.sidebar-toggle {
+  display: none; position: fixed; top: 12px; left: 12px; z-index: 1001;
+  width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); font-size: 20px; cursor: pointer;
+  box-shadow: var(--shadow); align-items: center; justify-content: center;
+}
+.sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3);
+  z-index: 999; }
+
+/* ── Hero ───────────────────── */
+.hero { padding: 80px 32px 56px; text-align: center;
+  background: linear-gradient(180deg, var(--gold-bg) 0%, var(--bg) 100%); }
+.hero h1 { font-size: clamp(26px, 4vw, 44px); font-weight: 700; color: var(--red);
+  margin-bottom: 10px; letter-spacing: 2px; }
+.hero .subtitle { font-size: clamp(14px, 2vw, 18px); color: var(--text-secondary); }
+.hero .stats-row { display: flex; justify-content: center; gap: 28px;
+  margin-top: 28px; flex-wrap: wrap; }
+.hero-stat { text-align: center; }
+.hero-stat .num { font-size: 32px; font-weight: 700; color: var(--red);
+  font-family: 'Noto Serif SC', serif; }
+.hero-stat .label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── Section ───────────────────── */
+.section { padding: 56px 32px; max-width: 1100px; }
+.section-header { margin-bottom: 36px; }
+.section-header h2 { font-size: 24px; color: var(--red); margin-bottom: 6px; }
+.section-header p { color: var(--text-secondary); font-size: 14px; max-width: 600px; }
+.section-divider { width: 48px; height: 3px; background: var(--gold); margin: 12px 0 0; }
+
+/* ── Cards ───────────────────── */
+.card { background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 24px; box-shadow: var(--shadow); }
+
+/* ── Stats Grid ───────────────────── */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.stats-grid .card { min-height: 340px; }
+.chart-box { width: 100%; height: 300px; }
+
+/* ── Timeline / Graph ───────────────────── */
+.timeline-chart { width: 100%; height: 460px; }
+.kg-container { display: flex; gap: 0; position: relative; }
+.kg-chart { flex: 1; height: 560px; }
+.kg-panel { width: 340px; background: var(--surface); border-left: 1px solid var(--border);
+  padding: 20px; overflow-y: auto; max-height: 560px; display: none; }
+.kg-panel.open { display: block; }
+.kg-panel .close-btn { float: right; background: none; border: none;
+  font-size: 20px; cursor: pointer; color: var(--text-muted); line-height: 1; }
+.kg-panel h3 { font-size: 18px; margin-bottom: 4px; }
+.kg-panel .badge { display: inline-block; padding: 2px 10px; border-radius: 12px;
+  font-size: 11px; font-weight: 600; color: #fff; margin-bottom: 10px; }
+.kg-panel .meta { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.kg-panel h4 { font-size: 13px; color: var(--text); margin: 14px 0 6px;
+  padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.kg-panel ul { list-style: none; }
+.kg-panel ul li { font-size: 12px; padding: 2px 0; color: var(--text-secondary); }
+.kg-panel ul li a { cursor: pointer; color: var(--red); }
+.kg-panel ul li a:hover { text-decoration: underline; }
+
+.kg-filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  margin-bottom: 10px; }
+.kg-filters input { padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 13px; width: 200px; font-family: inherit; }
+.kg-filters .type-toggles { display: flex; gap: 5px; flex-wrap: wrap; }
+.kg-filters .type-btn { padding: 4px 10px; border-radius: 14px; border: 1px solid var(--border);
+  font-size: 11px; cursor: pointer; background: var(--surface); font-family: inherit;
+  transition: all 0.2s; }
+.kg-filters .type-btn.on { color: #fff; border-color: transparent; }
+.kg-filters .type-btn.on.concept { background: var(--c-concept); }
+.kg-filters .type-btn.on.person { background: var(--c-person); }
+.kg-filters .type-btn.on.event { background: var(--c-event); }
+.kg-filters .type-btn.on.place { background: var(--c-place); }
+.kg-filters .type-btn.on.organization { background: var(--c-organization); }
+
+/* ── Quotes ───────────────────── */
+.quotes-categories { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 28px; }
+.quotes-categories button { padding: 5px 14px; border-radius: 18px;
+  border: 1px solid var(--border); background: var(--surface); font-size: 12px;
+  cursor: pointer; font-family: inherit; transition: all 0.2s; }
+.quotes-categories button:hover, .quotes-categories button.active {
+  background: var(--red); color: #fff; border-color: var(--red); }
+.quotes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.quote-card { padding: 26px 22px; position: relative; }
+.quote-card .mark { position: absolute; top: 6px; left: 14px;
+  font-size: 52px; color: var(--gold-light); font-family: 'Noto Serif SC', serif;
+  line-height: 1; pointer-events: none; }
+.quote-card .text { font-family: 'Noto Serif SC', serif; font-size: 14px;
+  line-height: 1.9; color: var(--text); position: relative; margin-bottom: 14px; }
+.quote-card .source { font-size: 11px; color: var(--text-muted); }
+
+/* ── Entity Tables ───────────────────── */
+.entity-tabs { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 14px; }
+.entity-tabs button { padding: 7px 16px; border-radius: 18px;
+  border: 1px solid var(--border); background: var(--surface); font-size: 13px;
+  cursor: pointer; font-family: inherit; transition: all 0.2s; }
+.entity-tabs button:hover, .entity-tabs button.active { color: #fff; }
+.entity-tabs button.active.concept { background: var(--c-concept); border-color: var(--c-concept); }
+.entity-tabs button.active.person { background: var(--c-person); border-color: var(--c-person); }
+.entity-tabs button.active.event { background: var(--c-event); border-color: var(--c-event); }
+.entity-tabs button.active.place { background: var(--c-place); border-color: var(--c-place); }
+.entity-tabs button.active.organization { background: var(--c-organization); border-color: var(--c-organization); }
+.entity-search { margin-bottom: 16px; }
+.entity-search input { padding: 8px 16px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 13px; width: 260px; max-width: 100%; font-family: inherit; }
+.entity-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.entity-table th { background: var(--red); color: #fff; padding: 9px 11px;
+  text-align: left; font-weight: 500; font-size: 11px; white-space: nowrap; }
+.entity-table td { padding: 8px 11px; border-bottom: 1px solid var(--border); }
+.entity-table tr:hover td { background: var(--gold-bg); }
+.entity-table .entity-link { color: var(--red); cursor: pointer; font-weight: 500; }
+.entity-table .entity-link:hover { text-decoration: underline; }
+
+/* ── Insights ───────────────────── */
+.insight-section { margin-bottom: 48px; }
+.insight-section > h3 { font-size: 20px; color: var(--red-dark); margin-bottom: 4px;
+  padding-bottom: 8px; border-bottom: 2px solid var(--gold-light); }
+.insight-subtitle { font-size: 13px; color: var(--text-muted); margin: 0 0 24px;
+  font-style: italic; line-height: 1.6; }
+
+/* Concept evolution card */
+.evo-card { background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow); }
+.evo-card h4 { font-size: 16px; color: var(--red); margin-bottom: 14px; }
+.evo-steps { position: relative; padding-left: 20px; }
+.evo-steps::before { content: ''; position: absolute; left: 7px; top: 4px; bottom: 4px;
+  width: 2px; background: var(--gold-light); }
+.evo-step { position: relative; margin-bottom: 12px; padding-left: 20px; }
+.evo-step::before { content: ''; position: absolute; left: -17px; top: 6px;
+  width: 10px; height: 10px; border-radius: 50%; background: var(--red);
+  border: 2px solid var(--surface); box-shadow: 0 0 0 2px var(--red-light); }
+.evo-step .step-year { font-size: 11px; color: var(--red); font-weight: 600; }
+.evo-step .step-text { font-size: 13px; color: var(--text-secondary); margin-top: 1px; }
+.evo-insight { margin-top: 14px; padding: 12px 16px; background: var(--gold-bg);
+  border-radius: 8px; font-size: 13px; color: var(--text-secondary);
+  border-left: 3px solid var(--gold); }
+
+/* Insight prose */
+.insight-prose { font-size: 14px; line-height: 2; color: var(--text-secondary); }
+.insight-prose h4 { font-size: 16px; color: var(--text); margin: 20px 0 8px; }
+.insight-prose h5 { font-size: 14px; color: var(--red); margin: 14px 0 6px; }
+.insight-prose ul { padding-left: 20px; margin: 8px 0; }
+.insight-prose li { margin-bottom: 4px; }
+.insight-prose strong { color: var(--text); }
+.insight-prose code { background: var(--gold-bg); padding: 2px 6px;
+  border-radius: 4px; font-size: 13px; color: var(--red-dark); }
+
+/* Insight table */
+.insight-table { width: 100%; border-collapse: collapse; font-size: 13px;
+  margin: 12px 0 20px; }
+.insight-table th { background: var(--text); color: #fff; padding: 9px 12px;
+  text-align: left; font-weight: 500; font-size: 12px; }
+.insight-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.insight-table tr:nth-child(even) td { background: #fdfaf6; }
+.insight-table .stars { color: var(--red); letter-spacing: 1px; }
+
+/* Insight numbered list */
+.insight-num-list { list-style: none; padding: 0; }
+.insight-num-list li { padding: 10px 0 10px 32px; position: relative;
+  border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.8; }
+.insight-num-list li::before { content: attr(data-num);
+  position: absolute; left: 0; top: 10px; width: 22px; height: 22px;
+  background: var(--red); color: #fff; border-radius: 50%; text-align: center;
+  font-size: 11px; font-weight: 700; line-height: 22px; }
+
+/* Concept tree (ASCII → visual) */
+.concept-tree { margin: 24px 0; padding: 32px 20px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: var(--shadow); text-align: center; }
+.tree-title { font-size: 16px; font-weight: 700; color: var(--red);
+  margin-bottom: 28px; font-family: 'Noto Serif SC', serif; }
+.tree-root { display: flex; justify-content: center; margin-bottom: 0; }
+.tree-connector { display: flex; justify-content: center; padding: 4px 0 8px; }
+.tc-line { width: 2px; height: 28px; background: var(--gold); position: relative; }
+.tc-line::after { content: ''; position: absolute; bottom: -5px; left: 50%;
+  transform: translateX(-50%); width: 0; height: 0;
+  border-left: 7px solid transparent; border-right: 7px solid transparent;
+  border-top: 7px solid var(--gold); }
+.tc-line.sub { height: 20px; }
+.tree-branches { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; }
+.tree-branch { display: flex; flex-direction: column; align-items: center;
+  min-width: 120px; }
+.tree-node { display: inline-flex; flex-direction: column; align-items: center;
+  padding: 10px 18px; border-radius: 10px; border: 2px solid var(--gold-light);
+  background: var(--gold-bg); min-width: 90px; }
+.tree-node.root { border-color: var(--red); background: #FFF5F5;
+  border-width: 3px; padding: 14px 24px; }
+.tree-node.branch { border-color: var(--gold); background: var(--gold-bg); }
+.tree-node.leaf { border-color: var(--border); background: var(--surface);
+  border-style: dashed; padding: 8px 14px; margin-top: 2px; }
+.tn-label { font-weight: 700; font-size: 14px; color: var(--text);
+  font-family: 'Noto Serif SC', serif; }
+.tree-node.leaf .tn-label { font-size: 13px; }
+.tn-desc { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+/* Turning point cards */
+.turning-card { background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 24px 28px; margin-bottom: 20px;
+  box-shadow: var(--shadow); position: relative; overflow: hidden; }
+.turning-card::before { content: ''; position: absolute; top: 0; left: 0;
+  width: 4px; height: 100%; background: linear-gradient(180deg, var(--red) 0%, var(--red-light) 100%); }
+.turning-year { font-size: 36px; font-weight: 700; color: var(--red);
+  font-family: 'Noto Serif SC', serif; line-height: 1; margin-bottom: 4px;
+  opacity: 0.9; }
+.turning-title { font-size: 16px; color: var(--text); margin-bottom: 14px; }
+.turning-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
+.turning-field { display: flex; gap: 6px; font-size: 12px; padding: 4px 0; }
+.tf-key { color: var(--red); font-weight: 600; white-space: nowrap; }
+.tf-key::after { content: '：'; }
+.tf-val { color: var(--text-secondary); }
+.turning-prose { margin-top: 8px; font-size: 12px; color: var(--text-muted);
+  font-style: italic; }
+
+/* Process flow (4-step method) */
+.process-flow { margin: 16px 0 20px; }
+.pf-step { display: flex; gap: 14px; align-items: flex-start; }
+.pf-num { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--red); color: #fff; display: flex; align-items: center;
+  justify-content: center; font-size: 16px; font-weight: 700;
+  font-family: 'Noto Serif SC', serif; }
+.pf-body { min-width: 0; }
+.pf-label { font-weight: 700; font-size: 14px; color: var(--text); }
+.pf-detail { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.pf-arrow { display: flex; justify-content: center; padding: 6px 0 6px 50px;
+  font-size: 18px; color: var(--gold); }
+.process-conclusion { margin-top: 12px; padding: 12px 16px; background: var(--gold-bg);
+  border-radius: 8px; font-size: 13px; color: var(--text-secondary);
+  border-left: 3px solid var(--gold); }
+
+/* Dichotomy grid */
+.dichotomy-grid { border: 1px solid var(--border); border-radius: 10px;
+  overflow: hidden; }
+.dg-row { display: flex; align-items: center; border-bottom: 1px solid var(--border); }
+.dg-row:last-child { border-bottom: none; }
+.dg-left, .dg-right { flex: 1; padding: 10px 16px; font-size: 13px;
+  text-align: center; }
+.dg-left { color: var(--red); background: #FFF5F5; font-weight: 600; }
+.dg-right { color: var(--c-person); background: #F5F8FF; font-weight: 600; }
+.dg-vs { flex-shrink: 0; padding: 4px 10px; font-size: 10px; font-weight: 700;
+  color: var(--text-muted); text-transform: uppercase; background: var(--surface);
+  border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+
+/* Paradox list */
+.paradox-list { padding: 0; list-style: none; }
+.paradox-list li { background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 20px 24px; margin-bottom: 14px;
+  box-shadow: var(--shadow); }
+.paradox-list li strong { color: var(--red); font-size: 14px;
+  font-family: 'Noto Serif SC', serif; }
+.paradox-list li p { margin-top: 6px; font-size: 13px;
+  color: var(--text-secondary); line-height: 1.9; }
+
+/* ── Footer ───────────────────── */
+.footer { background: var(--text); color: rgba(255,255,255,0.6); text-align: center;
+  padding: 32px 24px; font-size: 12px; margin-top: 40px; }
+.footer a { color: var(--gold); }
+
+/* ── Back to top ───────────────────── */
+.back-top { position: fixed; bottom: 24px; right: 24px; width: 40px; height: 40px;
+  border-radius: 50%; background: var(--red); color: #fff; border: none;
+  font-size: 18px; cursor: pointer; box-shadow: 0 4px 14px rgba(178,34,34,0.3);
+  z-index: 998; opacity: 0; transform: translateY(10px); transition: all 0.3s;
+  display: flex; align-items: center; justify-content: center; }
+.back-top.visible { opacity: 1; transform: translateY(0); }
+
+/* ── Loading ───────────────────── */
+.loader { position: fixed; inset: 0; background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9999; transition: opacity 0.4s; }
+.loader.hidden { opacity: 0; pointer-events: none; }
+.loader-spinner { width: 36px; height: 36px; border: 3px solid var(--gold-light);
+  border-top-color: var(--red); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Responsive ───────────────────── */
+@media (max-width: 1024px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .quotes-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  :root { --sidebar-w: 0px; }
+  .sidebar { transform: translateX(-100%); transition: transform 0.25s; width: 260px; }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-toggle { display: flex; }
+  .sidebar-overlay.show { display: block; }
+  .main { margin-left: 0; }
+  .hero { padding: 60px 16px 40px; }
+  .hero .stats-row { gap: 16px; }
+  .hero-stat .num { font-size: 24px; }
+  .section { padding: 40px 16px; }
+  .stats-grid .card { min-height: auto; }
+  .chart-box { height: 260px; }
+  .quotes-grid { grid-template-columns: 1fr; }
+  .timeline-chart { height: 340px; }
+  .kg-chart { height: 380px; }
+  .kg-container { flex-direction: column; }
+  .kg-panel { width: 100%; max-height: 280px; border-left: none; border-top: 1px solid var(--border); }
+  .entity-table { font-size: 10px; }
+  .entity-table th, .entity-table td { padding: 5px 7px; }
+  .evo-card { padding: 16px; }
+  .turning-fields { grid-template-columns: 1fr; }
+  .turning-year { font-size: 28px; }
+  .turning-card { padding: 16px 18px; }
+  .tree-branches { gap: 12px; }
+  .tree-branch { min-width: 100px; }
+  .tree-node { padding: 8px 12px; min-width: 70px; }
+  .tree-node.root { padding: 10px 16px; }
+  .tn-label { font-size: 12px; }
+  .dichotomy-grid { font-size: 11px; }
+  .dg-left, .dg-right { padding: 8px 10px; font-size: 11px; }
+  .pf-num { width: 30px; height: 30px; font-size: 14px; }
+  .pf-arrow { padding-left: 42px; }
+  .concept-tree { padding: 20px 10px; }
+}
+@media print {
+  .sidebar, .sidebar-toggle, .sidebar-overlay, .back-top, .loader, .kg-filters,
+  .entity-search, .quotes-categories, .entity-tabs { display: none !important; }
+  .main { margin-left: 0; }
+  .hero { padding: 16px 0; }
+  .section { padding: 20px 0; max-width: 100%; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .quotes-grid { grid-template-columns: 1fr 1fr; }
+  .chart-box { height: 200px; page-break-inside: avoid; }
+  .card { box-shadow: none; border: 1px solid #ddd; page-break-inside: avoid; }
+  body { font-size: 10px; }
+}
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader"><div class="loader-spinner"></div></div>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<button class="sidebar-toggle" id="sidebarToggle">&#9776;</button>
+
+<!-- ── Sidebar ───────────────────── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    毛泽东选集<br>知识图谱
+    <small>1925-1976 · 7卷408篇</small>
+  </div>
+  <nav class="sidebar-nav" id="sidebarNav">
+    <a href="#hero"><span class="nav-icon">&#9679;</span> 项目首页</a>
+    <a href="#overview"><span class="nav-icon">&#9670;</span> 项目简介</a>
+    <a href="#stats"><span class="nav-icon">&#9733;</span> 数据概览</a>
+    <a href="#timeline"><span class="nav-icon">&#9776;</span> 思想时间线</a>
+    <a href="#graph"><span class="nav-icon">&#9731;</span> 知识图谱</a>
+    <a href="#quotes"><span class="nav-icon">&#10077;</span> 金句选粹</a>
+    <a href="#entities"><span class="nav-icon">&#9776;</span> 实体索引</a>
+    <a href="#insights"><span class="nav-icon">&#9998;</span> 思想洞察</a>
+  </nav>
+  <div class="sidebar-footer">
+    基于 Python kg_engine.py 构建<br>ECharts 可视化 · 2026
+  </div>
+</aside>
+
+<!-- ── Main Content ───────────────────── -->
+<div class="main">
+
+<!-- Hero -->
+<section class="hero" id="hero">
+  <h1>毛泽东选集 · 知识图谱</h1>
+  <p class="subtitle">从 1925 到 1976，七个历史时期的思想体系全景</p>
+  <div class="stats-row" id="heroStats"></div>
+</section>
+
+<!-- Overview -->
+<section class="section" id="overview">
+  <div class="section-header">
+    <h2>项目简介</h2>
+    <div class="section-divider"></div>
+  </div>
+  <p style="font-size:14px;line-height:2;color:var(--text-secondary);max-width:800px;">
+    本项目将毛泽东选集（第一卷至第七卷）共<b style="color:var(--text);">408篇</b>文献转化为结构化知识图谱。
+    通过<b style="color:var(--text);">实体识别</b>、<b style="color:var(--text);">关系抽取</b>和<b style="color:var(--text);">主题标注</b>，
+    构建了涵盖概念、人物、事件、地点和组织五大类
+    <b style="color:var(--text);">268个关键实体</b>及其<b style="color:var(--text);">5,649条知识关联</b>的语义网络。
+    每篇文章均标注了核心概念、关键人物、所属主题和金句摘录，支持按时间线、主题分类和实体关联进行多维度浏览。
+  </p>
+</section>
+
+<!-- Stats Dashboard -->
+<section class="section" id="stats">
+  <div class="section-header">
+    <h2>数据概览</h2>
+    <p>基于全部七卷408篇文章的深度标注与知识抽取</p>
+    <div class="section-divider"></div>
+  </div>
+  <div class="stats-grid">
+    <div class="card"><div class="chart-box" id="chartVolumes"></div></div>
+    <div class="card"><div class="chart-box" id="chartCategories"></div></div>
+    <div class="card" style="min-height:auto;"><div class="chart-box" id="chartThemes"></div></div>
+    <div class="card" style="min-height:auto;"><div class="chart-box" id="chartTopEntities"></div></div>
+  </div>
+</section>
+
+<!-- Timeline -->
+<section class="section" id="timeline">
+  <div class="section-header">
+    <h2>思想演化时间线</h2>
+    <p>7个历史时期，408篇文章按时间排列</p>
+    <div class="section-divider"></div>
+  </div>
+  <div class="card" style="padding:8px;"><div class="timeline-chart" id="chartTimeline"></div></div>
+</section>
+
+<!-- Knowledge Graph -->
+<section class="section" id="graph">
+  <div class="section-header">
+    <h2>知识图谱</h2>
+    <p>268个实体 · 544条共现边 · 可拖拽缩放 · 点击查看详情</p>
+    <div class="section-divider"></div>
+  </div>
+  <div class="kg-filters">
+    <input type="text" id="kgSearch" placeholder="搜索实体..." oninput="filterGraph()">
+    <div class="type-toggles" id="kgToggles"></div>
+    <button onclick="resetGraph()" style="padding:5px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;font-family:inherit;font-size:12px;">重置</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div class="kg-container">
+      <div class="kg-chart" id="chartGraph"></div>
+      <div class="kg-panel" id="kgPanel"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Golden Quotes -->
+<section class="section" id="quotes">
+  <div class="section-header">
+    <h2>金句选粹</h2>
+    <p>从全部选集中精选的思想精华，按主题分类</p>
+    <div class="section-divider"></div>
+  </div>
+  <div class="quotes-categories" id="quotesCategories"></div>
+  <div class="quotes-grid" id="quotesGrid"></div>
+</section>
+
+<!-- Entity Index -->
+<section class="section" id="entities">
+  <div class="section-header">
+    <h2>实体索引</h2>
+    <p>按类型浏览所有关键实体，含详细描述和关联文章</p>
+    <div class="section-divider"></div>
+  </div>
+  <div class="entity-tabs" id="entityTabs"></div>
+  <div class="entity-search"><input type="text" id="entitySearch" placeholder="搜索实体名称..." oninput="renderEntityTable()"></div>
+  <div id="entityTableContainer" style="overflow-x:auto;"></div>
+</section>
+
+<!-- Insights -->
+<section class="section" id="insights">
+  <div class="section-header">
+    <h2>思想洞察</h2>
+    <p>核心概念演化追踪、思想体系枢纽、关键转折与内在悖论分析</p>
+    <div class="section-divider"></div>
+  </div>
+  <div id="insightsContainer"></div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <p>毛泽东选集知识图谱 &copy; 2026 &middot; 408篇文章 &middot; 268个实体 &middot; 5,649条知识关联</p>
+  <p style="margin-top:4px;font-size:11px;color:rgba(255,255,255,0.35);">
+    基于 Python kg_engine.py 构建 &middot; ECharts 可视化 &middot; 部署于 GitHub Pages / Pages.dev
+  </p>
+</footer>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="回到顶部">&#8593;</button>
+
+</div><!-- /.main -->
+
+<script src="data.js"></script>
+<script>
+// ── Globals ─────────────────────
+const D = window.__KG_DATA__;
+let kgChart;
+const TYPE_LABELS = { concept: '概念', person: '人物', event: '事件', place: '地点', organization: '组织' };
+const TYPE_COLORS = { concept: '#C41E3A', person: '#2563EB', event: '#D97706', place: '#059669', organization: '#7C3AED' };
+const ENTITY_KEY_MAP = { concept: 'concepts', person: 'persons', event: 'events', organization: 'organizations', place: 'places' };
+
+const $ = (sel, ctx) => (ctx || document).querySelector(sel);
+const $$ = (sel, ctx) => [...(ctx || document).querySelectorAll(sel)];
+
+function showLoader(show) { $('#loader').classList.toggle('hidden', !show); }
+
+// ── Sidebar ─────────────────────
+const sidebar = $('#sidebar');
+const sidebarToggle = $('#sidebarToggle');
+const sidebarOverlay = $('#sidebarOverlay');
+
+function closeSidebar() {
+  sidebar.classList.remove('open');
+  sidebarOverlay.classList.remove('show');
+}
+sidebarToggle.addEventListener('click', () => {
+  sidebar.classList.toggle('open');
+  sidebarOverlay.classList.toggle('show');
+});
+sidebarOverlay.addEventListener('click', closeSidebar);
+sidebar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+  if (window.innerWidth <= 768) closeSidebar();
+}));
+
+// Scroll spy (includes insight sub-sections)
+const navLinks = $$('#sidebarNav a');
+window.addEventListener('scroll', () => {
+  $('#backTop').classList.toggle('visible', window.scrollY > 400);
+  let current = 'hero';
+  // Check main sections first, then insight sub-sections
+  const allSections = [...$$('.section'), ...$$('.insight-section[id]')];
+  allSections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 80) current = s.id;
+  });
+  navLinks.forEach(l => {
+    const href = l.getAttribute('href');
+    if (href) {
+      l.classList.toggle('active', href === '#' + current);
+    }
+  });
+  // Also highlight parent #insights if any insight sub-section is active
+  const insightLink = $('#sidebarNav').querySelector('a[href="#insights"]');
+  if (insightLink) {
+    const isInsightActive = current && current.startsWith('insight-');
+    insightLink.classList.toggle('active', isInsightActive || current === 'insights');
+  }
+});
+
+// ── Hero Stats ─────────────────────
+$('#heroStats').innerHTML = [
+  { n: D.stats.totalArticles, l: '文章' },
+  { n: D.stats.totalEntities + '个', l: '关键实体' },
+  { n: (D.stats.totalEdges_cooccurrence + D.stats.totalEdges_mentions).toLocaleString(), l: '知识关联' },
+  { n: '24,262', l: 'Wikilinks' },
+  { n: '7卷', l: '跨度1925-1976' },
+].map(s => `<div class="hero-stat"><div class="num">${s.n}</div><div class="label">${s.l}</div></div>`).join('');
+
+// ── Stats Charts ─────────────────────
+(function renderStats() {
+  const cv = echarts.init($('#chartVolumes'));
+  cv.setOption({
+    tooltip: { trigger: 'axis' },
+    xAxis: { type: 'category', data: D.volStats.map(v => v.name.split(' ')[0]), axisLabel: { fontSize: 11 } },
+    yAxis: { type: 'value', name: '文章数' },
+    series: [{ type: 'bar', data: D.volStats.map(v => v.count), barMaxWidth: 36,
+      itemStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1, [{offset:0,color:'#D4443C'},{offset:1,color:'#B22222'}]) } }],
+    grid: { left: 40, right: 20, top: 20, bottom: 36 },
+  });
+
+  const cc = echarts.init($('#chartCategories'));
+  cc.setOption({
+    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+    series: [{ type: 'pie', radius: ['45%','72%'], center: ['50%','55%'],
+      data: D.categoryCounts.map(c => ({ ...c, itemStyle: { color: TYPE_COLORS[c.name] || '#999' } })),
+      label: { formatter: '{b}\n{c}' } }],
+  });
+
+  const ct = echarts.init($('#chartThemes'));
+  const td = D.themeStats.slice(0, 12);
+  ct.setOption({
+    tooltip: { trigger: 'axis' },
+    yAxis: { type: 'category', data: td.map(t => t.name).reverse(), axisLabel: { fontSize: 11 } },
+    xAxis: { type: 'value' },
+    series: [{ type: 'bar', data: td.map(t => t.value).reverse(), barMaxWidth: 18,
+      itemStyle: { color: '#C9A96E' } }],
+    grid: { left: 120, right: 20, top: 8, bottom: 24 },
+  });
+
+  const ce = echarts.init($('#chartTopEntities'));
+  const ed = D.topEntities.slice(0, 12);
+  ce.setOption({
+    tooltip: { trigger: 'axis' },
+    yAxis: { type: 'category', data: ed.map(e => e.label).reverse(), axisLabel: { fontSize: 11 } },
+    xAxis: { type: 'value', name: '度中心性' },
+    series: [{ type: 'bar', data: ed.map(e => e.degree).reverse(), barMaxWidth: 18,
+      itemStyle: { color: new echarts.graphic.LinearGradient(0,0,1,0, [{offset:0,color:'#B22222'},{offset:1,color:'#D4443C'}]) } }],
+    grid: { left: 80, right: 20, top: 8, bottom: 24 },
+  });
+
+  const allCharts = [cv, cc, ct, ce];
+  window.addEventListener('resize', () => allCharts.forEach(c => c.resize()));
+})();
+
+// ── Timeline ─────────────────────
+(function renderTimeline() {
+  const tc = echarts.init($('#chartTimeline'));
+  const articleDates = [];
+  D.articles.forEach(a => {
+    const d = a.date || '';
+    if (a.year >= 1925 && d.match(/^\d{4}-\d{2}/)) {
+      articleDates.push({ name: a.title, value: [d, a.volume || 1], volume: a.volume, themes: a.themes, type: a.type });
+    }
+  });
+  articleDates.sort((a, b) => String(a.value[0]).localeCompare(String(b.value[0])));
+
+  tc.setOption({
+    tooltip: { trigger: 'item', formatter: p => `<b>${p.name}</b><br/>日期: ${p.value[0]}<br/>第${p.value[1]}卷` },
+    xAxis: { type: 'time', axisLabel: { formatter: '{yyyy}' } },
+    yAxis: { type: 'value', name: '卷', min: 0.5, max: 7.5, interval: 1, axisLabel: { formatter: '第{value}卷' } },
+    series: [{ type: 'scatter', data: articleDates, symbolSize: 7,
+      itemStyle: { color: '#B22222', opacity: 0.7 }, emphasis: { scale: 2.5, itemStyle: { opacity: 1 } } }],
+    dataZoom: [{ type: 'slider', start: 0, end: 100, height: 20, bottom: 8 }],
+    grid: { left: 45, right: 25, top: 16, bottom: 52 },
+  });
+
+  window.addEventListener('resize', () => tc.resize());
+})();
+
+// ── Knowledge Graph ─────────────────────
+(function renderGraph() {
+  kgChart = echarts.init($('#chartGraph'));
+  const types = ['concept','person','event','place','organization'];
+  $('#kgToggles').innerHTML = types.map(t =>
+    `<button class="type-btn on ${t}" data-type="${t}" onclick="toggleGraphType(this)" style="border-color:${TYPE_COLORS[t]};color:${TYPE_COLORS[t]};">${TYPE_LABELS[t]}</button>`
+  ).join('');
+  buildGraphOption();
+  kgChart.on('click', 'series', function(params) {
+    if (params.dataType === 'node') showEntityDetail(params.data);
+  });
+  window.addEventListener('resize', () => kgChart.resize());
+})();
+
+function buildGraphOption() {
+  const nodes = D.entityNodes, edges = D.entityEdges;
+  const maxDeg = Math.max(...nodes.map(n => n.degree || 0), 1);
+  const maxW = Math.max(...edges.map(e => e.weight), 1);
+  kgChart.setOption({
+    tooltip: { formatter: p => p.dataType === 'node'
+      ? `<b>${p.name}</b><br/>类型: ${TYPE_LABELS[p.data.type]||''}<br/>关联度: ${p.data.degree||0}` : '' },
+    legend: { data: Object.values(TYPE_LABELS).map(v => ({ name: v, itemStyle: { color: TYPE_COLORS[Object.keys(TYPE_LABELS).find(k => TYPE_LABELS[k]===v)] } })), top: 6 },
+    series: [{ type: 'graph', layout: 'force', roam: true, draggable: true,
+      categories: Object.entries(TYPE_LABELS).map(([k,v]) => ({ name: v, itemStyle: { color: TYPE_COLORS[k] } })),
+      data: nodes.map(n => ({ id: n.id, name: n.label, category: TYPE_LABELS[n.type],
+        symbolSize: 5 + (n.degree||0)/maxDeg*28, type: n.type, degree: n.degree,
+        description: n.description, themes: n.themes, aliases: n.aliases,
+        itemStyle: { color: TYPE_COLORS[n.type] } })),
+      edges: edges.map(e => ({ source: e.srcId, target: e.tgtId,
+        lineStyle: { width: 0.3+e.weight/maxW*4, opacity: 0.3, color: '#C9A96E' } })),
+      force: { repulsion: 350, edgeLength: [60,250], gravity: 0.08, friction: 0.6 },
+      label: { show: true, fontSize: 10, color: '#555', formatter: p => p.name.length>6?p.name.slice(0,6)+'..':p.name },
+      emphasis: { focus: 'adjacency', label: { fontSize: 12, fontWeight: 'bold' } },
+      lineStyle: { curveness: 0.2 },
+    }],
+  }, true);
+}
+
+function toggleGraphType(btn) {
+  btn.classList.toggle('on');
+  const active = [...$$('.type-btn.on','#kgToggles')].map(b => b.dataset.type);
+  if (active.length === 0 || active.length === 5) { buildGraphOption(); return; }
+  const fNodes = D.entityNodes.filter(n => active.includes(n.type));
+  const fIds = new Set(fNodes.map(n => n.id));
+  const fEdges = D.entityEdges.filter(e => fIds.has(e.srcId) && fIds.has(e.tgtId));
+  const maxDeg = Math.max(...fNodes.map(n => n.degree||0), 1);
+  const maxW = Math.max(...fEdges.map(e => e.weight), 1);
+  kgChart.setOption({ series: [{
+    data: fNodes.map(n => ({ id: n.id, name: n.label, category: TYPE_LABELS[n.type],
+      symbolSize: 5+(n.degree||0)/maxDeg*30, type: n.type, degree: n.degree,
+      description: n.description, themes: n.themes, aliases: n.aliases,
+      itemStyle: { color: TYPE_COLORS[n.type] } })),
+    edges: fEdges.map(e => ({ source: e.srcId, target: e.tgtId,
+      lineStyle: { width: 0.3+e.weight/maxW*4, opacity: 0.35, color: '#C9A96E' } })),
+    categories: Object.entries(TYPE_LABELS).filter(([k]) => active.includes(k))
+      .map(([k,v]) => ({ name: v, itemStyle: { color: TYPE_COLORS[k] } })),
+  }]}, { replaceMerge: ['series'] });
+}
+
+function showEntityDetail(nodeData) {
+  const panel = $('#kgPanel');
+  const entity = D.entityNodes.find(n => n.id === nodeData.id);
+  if (!entity) return;
+  const badgeColor = TYPE_COLORS[entity.type] || '#999';
+  const typeName = TYPE_LABELS[entity.type] || entity.type;
+  const articles = D.entityToArticles[entity.id] || [];
+  panel.innerHTML = `<button class="close-btn" onclick="$('#kgPanel').classList.remove('open')">&times;</button>
+    <h3>${entity.label}</h3>
+    <span class="badge" style="background:${badgeColor}">${typeName}</span>
+    ${entity.description ? '<p class="meta">'+entity.description+'</p>' : ''}
+    ${entity.aliases && entity.aliases.length ? '<p class="meta">别名: '+entity.aliases.join('、')+'</p>' : ''}
+    <p class="meta">关联度: ${entity.degree||0}</p>
+    ${articles.length ? '<h4>关联文章 ('+articles.length+')</h4><ul>'+articles.slice(0,15).map(t=>'<li>&middot; '+t+'</li>').join('')+(articles.length>15?'<li>... 等'+articles.length+'篇</li>':'')+'</ul>' : ''}
+    ${entity.themes && entity.themes.length ? '<h4>所属主题</h4><p class="meta">'+entity.themes.join('、')+'</p>' : ''}`;
+  panel.classList.add('open');
+}
+
+function filterGraph() {
+  const q = $('#kgSearch').value.trim().toLowerCase();
+  if (!q) { buildGraphOption(); return; }
+  const matches = D.entityNodes.filter(n => n.label.toLowerCase().includes(q) || n.aliases.some(a => a.toLowerCase().includes(q)));
+  if (!matches.length) return;
+  const matchIds = new Set(matches.map(n => n.id));
+  const neighborIds = new Set();
+  D.entityEdges.forEach(e => { if (matchIds.has(e.srcId)) neighborIds.add(e.tgtId); if (matchIds.has(e.tgtId)) neighborIds.add(e.srcId); });
+  const allIds = new Set([...matchIds, ...neighborIds]);
+  const sNodes = D.entityNodes.filter(n => allIds.has(n.id));
+  const sEdges = D.entityEdges.filter(e => allIds.has(e.srcId) && allIds.has(e.tgtId));
+  const maxDeg = Math.max(...sNodes.map(n => n.degree||0), 1);
+  const maxW = Math.max(...sEdges.map(e => e.weight), 1);
+  kgChart.setOption({ series: [{
+    data: sNodes.map(n => ({ id: n.id, name: n.label, category: TYPE_LABELS[n.type],
+      symbolSize: 5+(n.degree||0)/maxDeg*30, type: n.type, degree: n.degree,
+      description: n.description, themes: n.themes, aliases: n.aliases,
+      itemStyle: { color: matchIds.has(n.id) ? TYPE_COLORS[n.type] : '#ccc', borderColor: matchIds.has(n.id)?'#333':'transparent', borderWidth: matchIds.has(n.id)?1.5:0 } })),
+    edges: sEdges.map(e => ({ source: e.srcId, target: e.tgtId,
+      lineStyle: { width: 0.3+e.weight/maxW*4, opacity: 0.3, color: '#C9A96E' } })),
+  }]}, { replaceMerge: ['series'] });
+}
+
+function resetGraph() { $('#kgSearch').value = ''; $$('.type-btn','#kgToggles').forEach(b=>b.classList.add('on')); buildGraphOption(); }
+
+// ── Golden Quotes ─────────────────────
+(function renderQuotes() {
+  const categories = [...new Set(D.goldenQuotes.map(q => q.category))];
+  const cd = $('#quotesCategories');
+  cd.innerHTML = `<button class="active" data-cat="">全部 (${D.goldenQuotes.length})</button>` +
+    categories.map(c => `<button data-cat="${c}">${c} (${D.goldenQuotes.filter(q=>q.category===c).length})</button>`).join('');
+  cd.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', function() {
+      cd.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      renderQuoteCards(this.dataset.cat);
+    });
+  });
+  renderQuoteCards('');
+})();
+
+function renderQuoteCards(cat) {
+  const quotes = cat ? D.goldenQuotes.filter(q => q.category === cat) : D.goldenQuotes;
+  $('#quotesGrid').innerHTML = quotes.map(q => `
+    <div class="card quote-card">
+      <div class="mark">&ldquo;</div>
+      <div class="text">${q.text}</div>
+      <div class="source">&mdash; ${q.source_article || q.source} ${q.year ? '('+q.year+')' : ''}
+        <span style="margin-left:6px;color:var(--text-muted);font-size:10px;">${q.category}</span></div>
+    </div>`).join('');
+}
+
+// ── Entity Index ─────────────────────
+(function renderEntityTabs() {
+  const types = ['concept','person','event','place','organization'];
+  const labels = ['概念','人物','事件','地点','组织'];
+  $('#entityTabs').innerHTML = types.map((t,i) => {
+    const tables = D.indexTables[ENTITY_KEY_MAP[t]] || [];
+    const count = tables.reduce((s,tb) => s + tb.rows.length, 0);
+    return `<button class="${i===0?'active':''} ${t}" data-type="${t}">${labels[i]} (${count})</button>`;
+  }).join('');
+  $('#entityTabs').querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', function() {
+      $('#entityTabs').querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      this.classList.add('active');
+      renderEntityTable();
+    });
+  });
+  renderEntityTable();
+})();
+
+function renderEntityTable() {
+  const activeTab = $('#entityTabs').querySelector('button.active');
+  const typeKey = activeTab ? activeTab.dataset.type : 'concept';
+  const mdKey = ENTITY_KEY_MAP[typeKey] || 'concepts';
+  const q = ($('#entitySearch').value || '').trim().toLowerCase();
+  const tables = D.indexTables[mdKey] || [];
+  if (!tables.length) { $('#entityTableContainer').innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:40px;">暂无数据</p>'; return; }
+
+  let html = '';
+  tables.forEach(tb => {
+    let rows = tb.rows;
+    if (q) rows = rows.filter(row => row.some(cell => cell.toLowerCase().includes(q)));
+    if (!rows.length) return;
+    html += `<div style="margin-bottom:24px;"><h4 style="color:${TYPE_COLORS[typeKey]};margin-bottom:6px;font-size:15px;">${tb.section}</h4>`;
+    html += `<table class="entity-table"><thead><tr>${tb.headers.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>`;
+    rows.forEach(row => {
+      html += '<tr>' + row.map((cell, ci) => ci === 0
+        ? `<td><span class="entity-link" onclick="showEntityInGraph('${typeKey}/${cell}')">${cell}</span></td>`
+        : `<td>${cell}</td>`).join('') + '</tr>';
+    });
+    html += '</tbody></table></div>';
+  });
+  if (!html) html = '<p style="text-align:center;color:var(--text-muted);padding:40px;">没有匹配的实体</p>';
+  $('#entityTableContainer').innerHTML = html;
+}
+
+function showEntityInGraph(id) {
+  document.getElementById('graph').scrollIntoView({ behavior: 'smooth' });
+  setTimeout(() => {
+    const entity = D.entityNodes.find(n => n.id === id) || D.entityNodes.find(n => n.id.includes(id.split('/')[1]));
+    if (entity) {
+      showEntityDetail({ id: entity.id });
+      const idx = D.entityNodes.findIndex(n => n.id === entity.id);
+      if (idx >= 0) kgChart.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: idx });
+    }
+  }, 600);
+}
+
+// ── Insights ─────────────────────
+(function renderInsights() {
+  if (!D.insights || !D.insights.length) {
+    $('#insightsContainer').innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:40px;">暂无洞察数据</p>';
+    return;
+  }
+
+  // Build sub-nav data + anchor slugs for each insight section
+  const insightNavItems = [];
+  const slugMap = [
+    { match: '概念演化追踪', slug: 'insight-evolution' },
+    { match: '枢纽概念',         slug: 'insight-hub' },
+    { match: '关键转折',         slug: 'insight-turning' },
+    { match: '内在结构',         slug: 'insight-method' },
+    { match: '继承和突破',       slug: 'insight-marx' },
+    { match: '核心悖论',         slug: 'insight-paradox' },
+  ];
+
+  let html = '';
+  D.insights.forEach(ins => {
+    const title = ins.title;
+    const sub = ins.subtitle || '';
+    const body = ins.body;
+    // Find slug
+    let slug = '';
+    for (const sm of slugMap) {
+      if (title.includes(sm.match)) { slug = sm.slug; break; }
+    }
+    // Collect nav item (strip bullet prefix for display)
+    const navLabel = title.replace(/^[▪•▸]\s*/, '');
+    insightNavItems.push({ label: navLabel, slug: slug });
+
+    if (title.includes('概念演化追踪')) {
+      html += renderConceptEvolution(title, sub, body, slug);
+    } else if (title.includes('枢纽概念')) {
+      html += renderWithTable(title, sub, body, slug);
+    } else if (title.includes('继承和突破')) {
+      html += renderWithTable(title, sub, body, slug);
+    } else if (title.includes('关键转折')) {
+      html += renderTurningPoints(title, sub, body, slug);
+    } else if (title.includes('内在结构')) {
+      html += renderMethodStructure(title, sub, body, slug);
+    } else if (title.includes('核心悖论')) {
+      html += renderParadoxes(title, sub, body, slug);
+    } else {
+      html += renderProse(title, sub, body, slug);
+    }
+  });
+
+  $('#insightsContainer').innerHTML = html;
+
+  // Dynamically add sub-nav items under 思想洞察
+  const insightsLink = $('#sidebarNav').querySelector('a[href="#insights"]');
+  if (insightsLink && insightNavItems.length) {
+    // Remove existing sub-nav if any
+    $$('.sub-nav', $('#sidebarNav')).forEach(el => el.remove());
+    const subNav = document.createElement('div');
+    subNav.className = 'sub-nav';
+    subNav.innerHTML = insightNavItems.map(item =>
+      `<a href="#${item.slug}" class="sub-nav-link">${item.label}</a>`
+    ).join('');
+    insightsLink.after(subNav);
+  }
+})();
+
+// ── Shared helpers ──────────────
+
+function formatInsightProse(text) {
+  if (!text) return '';
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/^[-•] (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
+    .replace(/\n/g, '<br>');
+}
+
+function parseField(line) {
+  // Extract field: [-•] **Label**：value  or  [-•] **Label**: value
+  const m = line.match(/^[-•]?\s*\*\*(.+?)\*\*[：:]\s*(.+)$/);
+  return m ? { key: m[1], value: m[2] } : null;
+}
+
+// ── Section 1: Concept Evolution ──────────────
+
+function renderConceptEvolution(title, sub, body, slug) {
+  const subSections = body.split(/### \d+\. /);
+  let html = `<div class="insight-section" id="${slug}"><h3>${title}</h3>${sub ? '<p class="insight-subtitle">'+sub+'</p>' : ''}`;
+  for (let i = 1; i < subSections.length; i++) {
+    const section = subSections[i];
+    const lines = section.trim().split('\n');
+    const subTitle = lines[0].replace(/^「(.+?)」.*/, '$1');
+    const rest = lines.slice(1).join('\n');
+
+    const steps = [];
+    let insight = '';
+    // Capture years + continuation indented lines
+    const stepRegex = /^(\d{4}(?:s)?(?:-\d{4})?)[：:]\s*(.+)$/gm;
+    let m;
+    while ((m = stepRegex.exec(rest)) !== null) {
+      steps.push({ period: m[1], text: m[2].trim() });
+    }
+    const insightMatch = rest.match(/\*\*关键洞察[：:]\*\*\s*(.+)$/m);
+    if (insightMatch) insight = insightMatch[1];
+
+    if (steps.length > 0) {
+      html += `<div class="evo-card"><h4>${subTitle}</h4><div class="evo-steps">`;
+      steps.forEach(s => {
+        html += `<div class="evo-step"><div class="step-year">${s.period}</div><div class="step-text">${s.text}</div></div>`;
+      });
+      html += `</div>`;
+      if (insight) html += `<div class="evo-insight"><strong>关键洞察：</strong>${formatInsightProse(insight)}</div>`;
+      html += `</div>`;
+    }
+  }
+  html += `</div>`;
+  return html;
+}
+
+// ── Section 2: Hub Concepts (table + tree) ──────────────
+
+function renderWithTable(title, sub, body, slug) {
+  let html = `<div class="insight-section" id="${slug}"><h3>${title}</h3>${sub ? '<p class="insight-subtitle">'+sub+'</p>' : ''}`;
+
+  const tableRegex = /\|(.+)\|\n\|[-| :]+\|\n((?:\|.+\|\n?)+)/g;
+  let tableMatch;
+  let lastIdx = 0;
+  while ((tableMatch = tableRegex.exec(body)) !== null) {
+    const before = body.slice(lastIdx, tableMatch.index).trim();
+    if (before) {
+      html += `<div class="insight-prose">${formatInsightProse(before)}</div>`;
+    }
+    const headers = tableMatch[1].split('|').map(c => c.trim()).filter(Boolean);
+    const rowLines = tableMatch[2].trim().split('\n');
+    html += `<table class="insight-table"><thead><tr>${headers.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>`;
+    rowLines.forEach(row => {
+      const cells = row.split('|').map(c => c.trim()).filter(Boolean);
+      html += '<tr>' + cells.map(c => `<td>${c}</td>`).join('') + '</tr>';
+    });
+    html += `</tbody></table>`;
+    lastIdx = tableMatch.index + tableMatch[0].length;
+  }
+  const after = body.slice(lastIdx).trim();
+  if (after) {
+    // Check for ASCII tree diagram (box-drawing chars)
+    if (/[┌┐└┘├┤┼┬┴─│▼]/.test(after)) {
+      // Split: prose before tree + ascii tree
+      const treeStart = after.search(/[┌]/);
+      if (treeStart > 0) {
+        // Strip ### header (tree renderer adds its own title)
+        const before = after.slice(0, treeStart).replace(/### .+\n?/g, '').trim();
+        if (before) {
+          html += `<div class="insight-prose">${formatInsightProse(before)}</div>`;
+        }
+      }
+      const treeText = after.slice(Math.max(0, treeStart));
+      html += renderConceptTree(treeText);
+    } else {
+      html += `<div class="insight-prose">${formatInsightProse(after)}</div>`;
+    }
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderConceptTree(text) {
+  const tree = parseAsciiTree(text);
+  if (!tree) return `<div class="insight-prose">${formatInsightProse(text)}</div>`;
+
+  let html = '<div class="concept-tree">';
+  html += `<div class="tree-title">概念的结构性位置</div>`;
+
+  // Root node
+  html += `<div class="tree-root">`;
+  html += `<div class="tree-node root"><div class="tn-label">${tree.root.label}</div><div class="tn-desc">${tree.root.desc}</div></div>`;
+  html += `</div>`;
+
+  // Connector line
+  html += `<div class="tree-connector"><div class="tc-line"></div></div>`;
+
+  // Level 2
+  html += `<div class="tree-branches">`;
+  tree.level2.forEach(n => {
+    html += `<div class="tree-branch"><div class="tree-node branch"><div class="tn-label">${n.label}</div><div class="tn-desc">${n.desc}</div></div>`;
+    // Level 3 children
+    const children = tree.level3.filter(c => Math.abs(c.col - n.col) < 20);
+    if (children.length) {
+      html += `<div class="tc-line sub"></div>`;
+      children.forEach(c => {
+        html += `<div class="tree-node leaf"><div class="tn-label">${c.label}</div><div class="tn-desc">${c.desc}</div></div>`;
+      });
+    }
+    html += `</div>`;
+  });
+  html += `</div></div>`;
+  return html;
+}
+
+function parseAsciiTree(text) {
+  if (!/[┌┐└┘├┤┼┬┴─│▼]/.test(text)) return null;
+
+  const lines = text.split('\n');
+  const rawNodes = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    let col = 0;
+    while ((col = line.indexOf('│', col)) !== -1) {
+      const end = line.indexOf('│', col + 1);
+      if (end === -1) break;
+      const content = line.slice(col + 1, end).trim();
+      if (content && /[一-鿿]/.test(content)) {
+        rawNodes.push({ content, row: i, col, endCol: end });
+      }
+      col = end + 1;
+    }
+  }
+
+  // Pair labels with descriptions by column proximity
+  const entities = [];
+  for (let i = 0; i < rawNodes.length; i++) {
+    const node = rawNodes[i];
+    if (node.content.startsWith('(')) continue;
+
+    // Find matching description: '(' on a nearby row at the same column position
+    let desc = '';
+    for (let j = 0; j < rawNodes.length; j++) {
+      if (i === j) continue;
+      const other = rawNodes[j];
+      if (other.content.startsWith('(') &&
+          Math.abs(other.row - node.row) <= 2 &&
+          Math.abs(other.col - node.col) < 5) {
+        desc = other.content.replace(/^\(|\)$/g, '');
+        break;
+      }
+    }
+    entities.push({
+      label: node.content,
+      desc: desc,
+      row: node.row,
+      col: node.col + (node.endCol - node.col) / 2,
+    });
+  }
+
+  entities.sort((a, b) => a.row - b.row || a.col - b.col);
+  if (entities.length === 0) return null;
+
+  // Group into tiers by row gap > 4
+  const tiers = [];
+  let currentTier = [entities[0]];
+  for (let j = 1; j < entities.length; j++) {
+    if (entities[j].row - entities[j-1].row <= 4) {
+      currentTier.push(entities[j]);
+    } else {
+      tiers.push(currentTier);
+      currentTier = [entities[j]];
+    }
+  }
+  tiers.push(currentTier);
+
+  if (tiers.length < 2) return null;
+
+  return {
+    root: tiers[0][0],
+    level2: tiers[1] || [],
+    level3: tiers[2] || [],
+  };
+}
+
+// ── Section 3: Five Turning Points ──────────────
+
+function renderTurningPoints(title, sub, body, slug) {
+  const subSections = body.split(/### 转折[一二三四五六七八九十A-Za-z0-9]*[：:]/);
+  let html = `<div class="insight-section" id="${slug}"><h3>${title}</h3>${sub ? '<p class="insight-subtitle">'+sub+'</p>' : ''}`;
+
+  if (subSections[0].trim()) {
+    html += `<div class="insight-prose">${formatInsightProse(subSections[0])}</div>`;
+  }
+
+  for (let i = 1; i < subSections.length; i++) {
+    const section = subSections[i].trim();
+    const lines = section.split('\n');
+    const header = lines[0].trim();
+
+    // Parse structured fields
+    const fields = [];
+    let proseLines = [];
+    for (let j = 1; j < lines.length; j++) {
+      const f = parseField(lines[j]);
+      if (f) {
+        fields.push(f);
+      } else if (lines[j].trim()) {
+        proseLines.push(lines[j]);
+      }
+    }
+
+    // Extract year from header (e.g. "1927 —— 从城市到农村")
+    const yearMatch = header.match(/(\d{4}(?:-\d{4})?)/);
+    const year = yearMatch ? yearMatch[1] : '';
+    const titlePart = header.replace(/^\d{4}(?:-\d{4})?\s*[—\-—]*\s*/, '');
+
+    html += `<div class="turning-card">`;
+    html += `<div class="turning-year">${year}</div>`;
+    html += `<h4 class="turning-title">${titlePart}</h4>`;
+
+    if (fields.length) {
+      html += `<div class="turning-fields">`;
+      fields.forEach(f => {
+        html += `<div class="turning-field"><span class="tf-key">${f.key}</span><span class="tf-val">${f.value}</span></div>`;
+      });
+      html += `</div>`;
+    }
+    if (proseLines.length) {
+      html += `<div class="turning-prose">${formatInsightProse(proseLines.join('\n'))}</div>`;
+    }
+    html += `</div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+// ── Section 4: Method Structure ──────────────
+
+function renderMethodStructure(title, sub, body, slug) {
+  let html = `<div class="insight-section" id="${slug}"><h3>${title}</h3>${sub ? '<p class="insight-subtitle">'+sub+'</p>' : ''}`;
+
+  // Split by ### headers
+  const parts = body.split(/### (.+)/);
+  // parts[0] = intro text before first ###, then alternating header/content
+  if (parts[0].trim()) {
+    html += `<div class="insight-prose">${formatInsightProse(parts[0])}</div>`;
+  }
+
+  for (let i = 1; i < parts.length; i += 2) {
+    const h = parts[i] ? parts[i].trim() : '';
+    const content = (parts[i+1] || '').trim();
+
+    if (h.includes('三七开') || h.includes('辩证思维')) {
+      html += renderProcessFlow(h, content);
+    } else if (h.includes('两分法') || h.includes('二分')) {
+      html += renderDichotomyGrid(h, content);
+    } else {
+      html += `<h4 style="font-size:16px;color:var(--text);margin:20px 0 8px;">${h}</h4>`;
+      html += `<div class="insight-prose">${formatInsightProse(content)}</div>`;
+    }
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderProcessFlow(subTitle, content) {
+  let html = `<h4 style="font-size:18px;color:var(--red);margin-bottom:16px;">${subTitle}</h4>`;
+
+  // Find intro text before numbered list (N. text)
+  const listStart = content.search(/\d+\.\s+/);
+  if (listStart > 0) {
+    html += `<div class="insight-prose" style="margin-bottom:16px;">${formatInsightProse(content.slice(0, listStart))}</div>`;
+  }
+  const listPart = listStart >= 0 ? content.slice(listStart) : content;
+
+  // Parse numbered steps: split on "N. " at line start
+  const steps = listPart.split(/\n(?=\d+\.\s+)/);
+  if (steps.length >= 2) {
+    html += `<div class="process-flow">`;
+    steps.forEach((step, idx) => {
+      const cleaned = step.replace(/^\d+\.\s*/, '').trim();
+      // Extract bold label and rest
+      const labelMatch = cleaned.match(/^(.+?)\*\*(.+?)\*\*(.+)$/);
+      let label, rest;
+      if (labelMatch) {
+        const prefix = labelMatch[1];
+        label = prefix + labelMatch[2];
+        rest = labelMatch[3].trim();
+      } else {
+        // Fallback: entire line as label
+        const boldMatch = cleaned.match(/\*\*(.+?)\*\*/);
+        label = boldMatch ? boldMatch[1] : cleaned;
+        rest = cleaned.replace(/\*\*(.+?)\*\*/, '').trim();
+      }
+      html += `<div class="pf-step"><div class="pf-num">${idx+1}</div><div class="pf-body"><div class="pf-label">${label}</div><div class="pf-detail">${formatInsightProse(rest)}</div></div></div>`;
+      if (idx < steps.length - 1) {
+        html += `<div class="pf-arrow">↓</div>`;
+      }
+    });
+    html += `</div>`;
+  }
+
+  // Conclusion line after steps
+  const conclusion = content.match(/\n([^1\n][^\n]*从分析到行动[^\n]*)/);
+  if (conclusion) {
+    html += `<div class="process-conclusion">${formatInsightProse(conclusion[1])}</div>`;
+  }
+
+  return html;
+}
+
+function renderDichotomyGrid(subTitle, content) {
+  let html = `<h4 style="font-size:18px;color:var(--red);margin:28px 0 16px;">${subTitle}</h4>`;
+
+  // Extract bullet pairs: "A vs B"
+  const pairs = [];
+  const bulletRegex = /^[-•]\s*(.+)$/gm;
+  let m;
+  while ((m = bulletRegex.exec(content)) !== null) {
+    const item = m[1].trim();
+    const vsMatch = item.match(/^(.+?)\s+vs\s+(.+)$/);
+    if (vsMatch) {
+      pairs.push({ left: vsMatch[1], right: vsMatch[2] });
+    } else {
+      pairs.push({ left: item, right: '' });
+    }
+  }
+
+  if (pairs.length) {
+    html += `<div class="dichotomy-grid">`;
+    pairs.forEach(p => {
+      html += `<div class="dg-row"><div class="dg-left">${p.left}</div><div class="dg-vs">vs</div><div class="dg-right">${p.right}</div></div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Insight line after grid
+  const insight = content.match(/\*\*洞察[：:]\*\*\s*(.+)$/m);
+  if (insight) {
+    html += `<div class="evo-insight" style="margin-top:16px;"><strong>洞察：</strong>${insight[1]}</div>`;
+  }
+
+  return html;
+}
+
+// ── Section 6: Core Paradoxes ──────────────
+
+function renderParadoxes(title, sub, body, slug) {
+  let html = `<div class="insight-section" id="${slug}"><h3>${title}</h3>${sub ? '<p class="insight-subtitle">'+sub+'</p>' : ''}`;
+
+  // Parse numbered paradox items
+  const items = body.split(/\n(?=\d+\.\s+\*\*)/);
+  if (items.length > 1) {
+    html += `<ol class="paradox-list">`;
+    items.forEach(item => {
+      const cleaned = item.replace(/^\d+\.\s*/, '').trim();
+      // Split bold title from body: **title**：rest
+      const m = cleaned.match(/^\*\*(.+?)\*\*[：:]\s*(.+)$/s);
+      if (m) {
+        html += `<li><strong>${m[1]}</strong><p>${formatInsightProse(m[2])}</p></li>`;
+      } else {
+        html += `<li>${formatInsightProse(cleaned)}</li>`;
+      }
+    });
+    html += `</ol>`;
+  }
+
+  // Closing insight (bold paragraph at end)
+  const closing = body.match(/\*\*(.+?)\*\*$/s);
+  if (closing && items.length > 0) {
+    // Already included in last item, skip
+  }
+
+  html += `</div>`;
+  return html;
+}
+
+// ── Generic Prose (fallback) ──────────────
+
+function renderProse(title, sub, body, slug) {
+  let html = `<div class="insight-section" id="${slug}"><h3>${title}</h3>${sub ? '<p class="insight-subtitle">'+sub+'</p>' : ''}`;
+
+  if (/^\d+\.\s+\*\*/.test(body.trim())) {
+    const items = body.trim().split(/\n(?=\d+\.\s+\*\*)/);
+    html += `<ol class="insight-num-list">`;
+    items.forEach((item, i) => {
+      const cleaned = item.replace(/^\d+\.\s*/, '');
+      html += `<li data-num="${i+1}">${formatInsightProse(cleaned)}</li>`;
+    });
+    html += `</ol>`;
+  } else {
+    const parts = body.split(/### (.+)/);
+    if (parts.length > 1 && parts[0].trim()) {
+      html += `<div class="insight-prose">${formatInsightProse(parts[0])}</div>`;
+    }
+    for (let i = 1; i < parts.length; i += 2) {
+      const h = parts[i];
+      const content = parts[i+1] || '';
+      html += `<h4 style="font-size:16px;color:var(--text);margin:20px 0 8px;">${h}</h4>`;
+      html += `<div class="insight-prose">${formatInsightProse(content)}</div>`;
+    }
+  }
+  html += `</div>`;
+  return html;
+}
+
+// ── Init ─────────────────────
+showLoader(false);
+</script>
+</body>
+</html>
